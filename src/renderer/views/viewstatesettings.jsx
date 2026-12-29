@@ -63,7 +63,7 @@ export class ViewStateSettings extends React.Component {
         const toDeleteItem = this.state.selection.value;
         ipcRenderer.send('state-settings-remove', toDeleteItem);
         const newOptions = this.state.options.filter(o => o.value !== toDeleteItem);
-        this.setState({ selection: null, options: newOptions });
+        this.setState({ selection: null, options: newOptions, optionsWithNull: this.getOptionsWithNull(newOptions) });
       }
     } else {
       this.setState({ selection: item });
@@ -106,7 +106,8 @@ export class ViewStateSettings extends React.Component {
       return null;
     }
     return stateToRender.states.map(stateObj => {
-      const device = this.stateManager.devices.find(device => device.productId == stateObj.deviceId);
+      const device = this.stateManager.devices.find(device => device.productId == stateObj.deviceId)
+        || { productId: stateObj.deviceId, name: 'Disconnected device' };
       return this.getDeviceStateFor(device, stateObj.state);
     });
   }

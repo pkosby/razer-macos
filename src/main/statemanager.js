@@ -121,7 +121,7 @@ export class StateManager {
   activateState(stateName) {
     const state = this.savedStates.find(s => s.name === stateName);
     if (state == null) {
-      console.error('State "' + state + '" is not a valid state.');
+      console.error('State "' + stateName + '" is not a valid state.');
       return;
     }
     state.states.forEach(stateObj => {
@@ -151,15 +151,11 @@ export class StateManager {
 
   async removeState(stateName) {
     this.savedStates = this.savedStates.filter(state => state.name !== stateName);
-    if (this.stateOnWake === stateName) {
-      this.stateOnWake = null;
-    }
-    if (this.stateOnSleep === stateName) {
-      this.stateOnSleep = null;
-    }
-    if (this.stateOnRefresh === stateName) {
-      this.stateOnRefresh = null;
-    }
+    Object.keys(this)
+      .filter(key => key.startsWith('stateOn') && this[key] === stateName)
+      .forEach(key => {
+        this[key] = null;
+      });
     await this.save();
   }
 

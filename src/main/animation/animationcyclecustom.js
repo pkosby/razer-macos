@@ -14,8 +14,12 @@ export class RazerAnimationCycleCustom extends RazerAnimationCycle {
 
   async init() {
     await super.init();
-    if (await this.razerApp.settingsManager.hasKey(this.settingsKey)) {
-      this.cycleColors = await this.razerApp.settingsManager.getKey(this.settingsKey);
+    try {
+      if (await this.razerApp.settingsManager.hasKey(this.settingsKey)) {
+        this.cycleColors = await this.razerApp.settingsManager.getKey(this.settingsKey);
+      }
+    } catch (error) {
+      console.error('Could not read cycle colors, using defaults', error);
     }
     return this;
   }

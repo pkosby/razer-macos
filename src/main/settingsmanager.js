@@ -2,8 +2,12 @@ const storage = require('electron-json-storage');
 
 export class SettingsManager {
   async getSettingsFor(device) {
-    if (await this.hasKey(device.getSettingsKey())) {
-      return this.getKey(device.getSettingsKey());
+    try {
+      if (await this.hasKey(device.getSettingsKey())) {
+        return await this.getKey(device.getSettingsKey());
+      }
+    } catch (error) {
+      console.error('Could not read device settings, using defaults', error);
     }
     return device.getDefaultSettings();
   }

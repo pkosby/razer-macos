@@ -41,6 +41,10 @@ export class RazerDevice {
   refresh() {
   }
 
+  //override in device types with effects driven by the app
+  stopAnimations() {
+  }
+
   destroy() {
     this.addon = null;
   }

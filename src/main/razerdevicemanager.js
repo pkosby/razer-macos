@@ -167,11 +167,12 @@ export class RazerDeviceManager {
   }
 
   getByInternalId(internalId) {
-    return this.activeRazerDevices.find(device => device.internalId === internalId);
+    return (this.activeRazerDevices || []).find(device => device.internalId === internalId);
   }
 
   closeDevices() {
     if (this.activeRazerDevices !== null) {
+      this.activeRazerDevices.forEach(device => device.stopAnimations());
       this.addon.closeAllDevices();
       this.activeRazerDevices = null;
     }

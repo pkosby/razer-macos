@@ -38,7 +38,7 @@ export class Application {
     });
 
     nativeTheme.on('updated', () => {
-      this.createTray();
+      this.createTray(false);
     });
 
     powerMonitor.on('suspend', () => {
@@ -50,12 +50,10 @@ export class Application {
       });
     });
     powerMonitor.on('resume', () => {
-      if(this.razerApplication.stateManager.stateOnResume == null) {
-        return;
-      }
-      this.razerApplication.refresh(false).then(() => {
+      // USB handles may be stale after sleep, so always reopen the devices
+      this.razerApplication.refreshAfterWake().then(() => {
         return this.razerApplication.stateManager.resume();
-      });
+      }).then(() => this.refreshTray()).catch(console.error);
     });
     powerMonitor.on('on-ac', () => {
       if(this.razerApplication.stateManager.stateOnAc == null) {
@@ -118,6 +116,9 @@ export class Application {
     ipcMain.on('request-set-dpi', (_, arg) => {
       const { device, dpi } = arg;
       const currentDevice = this.razerApplication.deviceManager.getByInternalId(device.internalId);
+      if (currentDevice === undefined) {
+        return;
+      }
       currentDevice.setDPI(dpi);
       this.refreshTray();
     });
@@ -126,6 +127,9 @@ export class Application {
     ipcMain.on('update-brightness', (_, arg) => {
       const { device, brightness } = arg;
       const currentDevice = this.razerApplication.deviceManager.getByInternalId(device.internalId);
+      if (currentDevice === undefined) {
+        return;
+      }
       currentDevice.setBrightness(brightness);
       this.refreshTray();
     });
@@ -134,6 +138,9 @@ export class Application {
     ipcMain.on('request-set-custom-color', (_, arg) => {
       const { device } = arg;
       const currentDevice = this.razerApplication.deviceManager.getByInternalId(device.internalId);
+      if (currentDevice === undefined) {
+        return;
+      }
       currentDevice.setSettings(device.settings);
       this.refreshTray();
     });
@@ -150,6 +157,9 @@ export class Application {
       ipcMain.on('update-mouse-' + brightnessMouseIdentifier.toLowerCase() + '-brightness', (_, arg) => {
         const { device, brightness } = arg;
         const currentDevice = this.razerApplication.deviceManager.getByInternalId(device.internalId);
+        if (currentDevice === undefined) {
+          return;
+        }
         currentDevice['setBrightness' + brightnessMouseIdentifier](brightness);
         this.refreshTray();
       });
@@ -159,6 +169,9 @@ export class Application {
     ipcMain.on('update-mouse-pollrate', (_, arg) => {
       const { device, pollRate } = arg;
       const currentDevice = this.razerApplication.deviceManager.getByInternalId(device.internalId);
+      if (currentDevice === undefined) {
+        return;
+      }
       currentDevice.setPollRate(pollRate);
     });
 
@@ -277,7 +290,7 @@ export class Application {
     }
   }
 
-  createTray() {
+  createTray(withDeviceRefresh = true) {
     if (!this.isDevelopment) {
       if (this.app.dock) {
         this.app.dock.hide();
@@ -302,15 +315,16 @@ export class Application {
       this.refreshTray();
     });
 
-    this.refreshTray(true);
+    this.refreshTray(withDeviceRefresh);
   }
 
   refreshTray(withDeviceRefresh) {
-    const refresh = withDeviceRefresh ? this.razerApplication.refresh() : Promise.resolve(true);
+    const needsRefresh = withDeviceRefresh || this.razerApplication.deviceManager.activeRazerDevices === null;
+    const refresh = needsRefresh ? this.razerApplication.refresh() : Promise.resolve(true);
     refresh.then(() => {
       const contextMenu = Menu.buildFromTemplate(getMenuFor(this));
       this.tray.setContextMenu(contextMenu);
-    });
+    }).catch(console.error);
   }
 
   showConfirm(message) {

@@ -37,12 +37,10 @@ function getMainMenu(application) {
       click() {
         application.showConfirm("Really clear all settings?").then(result => {
           if(result.response === 0) {
-            return application.razerApplication.settingsManager.clearAll();
-          } else {
-            return Promise.resolve();
+            return application.razerApplication.settingsManager.clearAll().then(() => {
+              application.refreshTray(true);
+            });
           }
-        }).then(() => {
-          application.refreshTray(true);
         }).catch(() => {});
       }
     },

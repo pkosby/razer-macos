@@ -15,7 +15,7 @@ constructor(device, featureConfiguration, speed) {
   }
 
   start() {
-    const refreshRate = 0.05; // in seconds
+    const refreshIntervalMs = 50; // setInterval expects milliseconds
 
     // initialization
     let matrix = Array(this.nRows)
@@ -46,11 +46,11 @@ constructor(device, featureConfiguration, speed) {
         this.device.setCustomFrame(new Uint8Array(row))
       }
       this.device.setModeCustom();
-    }, refreshRate);
+    }, refreshIntervalMs);
   }
 
   stop() {
-    clearTimeout(this.wheelEffectInterval);
+    clearInterval(this.wheelEffectInterval);
   }
 
   destroy() {

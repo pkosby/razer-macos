@@ -20,7 +20,7 @@ export class RazerApplication {
     this.spectrumAnimation = null;
     this.cycleAnimation = null;
     this.pendingRefresh = null;
-    this.lastDeviceStates = new Map();
+    this.lastDeviceStates = null;
   }
 
   /**
@@ -36,6 +36,10 @@ export class RazerApplication {
   }
 
   async refreshDevices(withOnStartState) {
+    if (this.lastDeviceStates === null) {
+      const lastModes = await this.stateManager.loadLastModes();
+      this.lastDeviceStates = new Map(Object.entries(lastModes).map(([productId, state]) => [Number(productId), state]));
+    }
     this.rememberDeviceStates();
     this.stopAnimations();
     return this.deviceManager.refreshRazerDevices().then(() => {

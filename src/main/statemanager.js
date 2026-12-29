@@ -6,6 +6,33 @@ export class StateManager {
     this.devices = [];
 
     this.savedStates = [];
+
+    this.lastModesKey = 'lastmodes';
+    this.lastModes = {};
+    this.applyingEventState = false;
+  }
+
+  /**
+   * Modes the user last chose, by product id, kept between application starts.
+   */
+  async loadLastModes() {
+    try {
+      if (await this.settingsManager.hasKey(this.lastModesKey)) {
+        this.lastModes = await this.settingsManager.getKey(this.lastModesKey);
+      }
+    } catch (error) {
+      console.error('Could not read the last modes', error);
+    }
+    return this.lastModes;
+  }
+
+  saveLastMode(device) {
+    // color cycles change this mode every few seconds, and event states are not the user's choice
+    if (device.activeMode === 'staticNoStore' || this.applyingEventState) {
+      return;
+    }
+    this.lastModes[device.productId] = { mode: device.activeMode, args: device.activeModeArguments };
+    this.settingsManager.setKey(this.lastModesKey, this.lastModes).catch(console.error);
   }
 
   async init(devices, withOnStartState) {
@@ -54,7 +81,12 @@ export class StateManager {
 
   async changeToState(state) {
     if (state != null && this.savedStates != null && this.savedStates.find(s => s.name == state)) {
-      await this.activateState(state);
+      this.applyingEventState = true;
+      try {
+        this.activateState(state);
+      } finally {
+        this.applyingEventState = false;
+      }
     }
   }
 

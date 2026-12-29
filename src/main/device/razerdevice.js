@@ -93,6 +93,7 @@ export class RazerDevice {
   /*protected*/ setModeState(mode, modeArguments = null) {
     this.activeMode = mode;
     this.activeModeArguments = modeArguments;
+    this.stateManager.saveLastMode(this);
   }
 
   getSerializeIgnoredProperties() {

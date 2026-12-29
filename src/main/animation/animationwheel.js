@@ -41,11 +41,7 @@ constructor(device, featureConfiguration, speed) {
       }
 
       // set wheel effect
-      for (let i = 0; i < this.nRows; i++) {
-        let row = [i, 0, this.nCols - 1, ...matrix[i].flat()];
-        this.device.setCustomFrame(new Uint8Array(row))
-      }
-      this.device.setModeCustom();
+      this.device.showMatrix(matrix);
     }, refreshIntervalMs);
   }
 

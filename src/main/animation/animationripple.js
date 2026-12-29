@@ -135,15 +135,10 @@ constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
     let matrix = Array(this.nRows)
       .fill()
       .map(() => Array(this.nCols).fill(this.backgroundColor));
-    for (let i = 0; i < this.nRows; i++) {
-      let row = [i, 0, this.nCols - 1, ...matrix[i].flat()];
-      this.device.setCustomFrame(new Uint8Array(row))
-    }
-    this.device.setModeCustom();
     let keyEvents = [];
 
     // keyboard listener
-    this.ioHook.on('keydown', (event) => {
+    this.keydownListener = (event) => {
       if (!(event.keycode in this.KEY_MAPPING)) return;
       const rowIdx = this.KEY_MAPPING[event.keycode][0];
       const colIdx = this.KEY_MAPPING[event.keycode][1];
@@ -153,7 +148,8 @@ constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
         colIdx,
         startTime: Date.now() / 1000,
       });
-    });
+    };
+    this.ioHook.on('keydown', this.keydownListener);
 
     this.rippleEffectInterval = setInterval(() => {
       keyEvents = keyEvents.filter((event) => event.startTime + eventDuration > Date.now() / 1000);
@@ -180,16 +176,16 @@ constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
       }
 
       // set ripple effect
-      for (let i = 0; i < this.nRows; i++) {
-        let row = [i, 0, this.nCols - 1, ...matrix[i].flat()];
-        this.device.setCustomFrame(new Uint8Array(row));
-      }
-      this.device.setModeCustom();
+      this.device.showMatrix(matrix);
     }, refreshIntervalMs);
   }
 
   stop() {
     clearInterval(this.rippleEffectInterval);
+    if (this.keydownListener) {
+      this.ioHook.removeListener('keydown', this.keydownListener);
+      this.keydownListener = null;
+    }
     this.ioHook.stop();
   }
 

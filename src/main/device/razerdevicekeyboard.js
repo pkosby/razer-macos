@@ -1,6 +1,7 @@
 import { RazerDevice } from './razerdevice';
 import { RazerAnimationRipple } from '../animation/animationripple';
 import { RazerAnimationWheel } from '../animation/animationwheel';
+import { ensureAccessibilityPermission } from '../accessibilitypermission';
 
 export class RazerDeviceKeyboard extends RazerDevice {
   constructor(addon, settingsManager, stateManager, razerProperties) {
@@ -111,6 +112,9 @@ export class RazerDeviceKeyboard extends RazerDevice {
   }
 
   setRippleEffect(featureConfiguration, color, backgroundColor) {
+    if (!ensureAccessibilityPermission('Ripple')) {
+      return;
+    }
     this.setModeState('ripple', [featureConfiguration, color, backgroundColor]);
     this.stopAnimations();
     this.rippleAnimation = new RazerAnimationRipple(this, featureConfiguration, color, backgroundColor);

@@ -126,7 +126,7 @@ constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
   start() {
     this.ioHook.start();
 
-    const refreshRate = 0.05; // in seconds
+    const refreshIntervalMs = 50; // setInterval expects milliseconds
     const eventDuration = 1; // in seconds
     const speed = 20; // number of keys per second
     const width = 2; // number of keys
@@ -185,11 +185,11 @@ constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
         this.device.setCustomFrame(new Uint8Array(row));
       }
       this.device.setModeCustom();
-    }, refreshRate);
+    }, refreshIntervalMs);
   }
 
   stop() {
-    clearTimeout(this.rippleEffectInterval);
+    clearInterval(this.rippleEffectInterval);
     this.ioHook.stop();
   }
 

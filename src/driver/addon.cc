@@ -194,13 +194,14 @@ void KbdSetModeStarlight(const Napi::CallbackInfo &info) {
     }
 }
 
-void KbdSetModeCustom(const Napi::CallbackInfo &info)
+Napi::Boolean KbdSetModeCustom(const Napi::CallbackInfo &info)
 {
     RazerDevice device = getRazerDeviceFor(info);
-    razer_attr_write_mode_custom(device.usbDevice, "1", 1);
+    bool sent = device.usbDevice != NULL && razer_attr_write_mode_custom(device.usbDevice, "1", 1) >= 0;
+    return Napi::Boolean::New(info.Env(), sent);
 }
 
-void KbdSetCustomFrame(const Napi::CallbackInfo &info)
+Napi::Boolean KbdSetCustomFrame(const Napi::CallbackInfo &info)
 {
     RazerDevice device = getRazerDeviceFor(info);
     Napi::Uint8Array argsArr = info[1].As<Napi::Uint8Array>();
@@ -209,7 +210,8 @@ void KbdSetCustomFrame(const Napi::CallbackInfo &info)
     // Cast unsigned char array into char array
     char *buf = (char *)info[1].As<Napi::Uint8Array>().Data();
 
-    razer_attr_write_matrix_custom_frame(device.usbDevice, buf, argsArr_len);
+    bool sent = device.usbDevice != NULL && razer_attr_write_matrix_custom_frame(device.usbDevice, buf, argsArr_len) >= 0;
+    return Napi::Boolean::New(info.Env(), sent);
 }
 
 /**

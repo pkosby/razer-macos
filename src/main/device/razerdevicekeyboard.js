@@ -8,6 +8,7 @@ export class RazerDeviceKeyboard extends RazerDevice {
     super(addon, settingsManager, stateManager, razerProperties);
     this.rippleAnimation = null;
     this.wheelAnimation = null;
+    this.lastMatrix = null;
   }
 
   async init() {
@@ -23,7 +24,7 @@ export class RazerDeviceKeyboard extends RazerDevice {
   }
 
   getSerializeIgnoredProperties() {
-    return super.getSerializeIgnoredProperties().concat(['rippleAnimation', 'wheelAnimation']);
+    return super.getSerializeIgnoredProperties().concat(['rippleAnimation', 'wheelAnimation', 'lastMatrix']);
   }
 
   getState() {
@@ -103,6 +104,7 @@ export class RazerDeviceKeyboard extends RazerDevice {
   }
 
   stopAnimations() {
+    this.lastMatrix = null;
     if(this.rippleAnimation != null) {
       this.rippleAnimation.stop();
     }
@@ -129,9 +131,29 @@ export class RazerDeviceKeyboard extends RazerDevice {
   }
 
   setCustomFrame(frame) {
-    this.addon.kbdSetCustomFrame(this.internalId, new Uint8Array(frame));
+    return this.addon.kbdSetCustomFrame(this.internalId, new Uint8Array(frame));
   }
   setModeCustom() {
-    this.addon.kbdSetModeCustom(this.internalId);
+    return this.addon.kbdSetModeCustom(this.internalId);
+  }
+
+  /**
+   * Show a rows x cols matrix of [r, g, b], skipping it when nothing changed.
+   * Stops the running effect on the first USB error, so it never keeps
+   * retrying against a keyboard that stopped answering.
+   */
+  showMatrix(matrix) {
+    const serializedMatrix = JSON.stringify(matrix);
+    if (serializedMatrix === this.lastMatrix) {
+      return;
+    }
+    const sent = matrix.every((row, index) => this.setCustomFrame([index, 0, row.length - 1, ...row.flat()]))
+      && this.setModeCustom();
+    if (!sent) {
+      console.error('USB error while sending colors, effect stopped');
+      this.stopAnimations();
+      return;
+    }
+    this.lastMatrix = serializedMatrix;
   }
 }

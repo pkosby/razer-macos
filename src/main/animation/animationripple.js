@@ -1,5 +1,12 @@
 import { RazerDeviceAnimation } from './animation';
 
+// Caps Lock, Control, Shift, Option, Command: macOS never repeats these while held,
+// and does not always report their release
+const MODIFIER_KEYCODES = [58, 29, 3613, 42, 54, 56, 3640, 3675, 3676];
+
+// longer than the slowest key repeat, in case the release of a key was missed
+const MISSED_RELEASE_MS = 2000;
+
 export class RazerAnimationRipple extends RazerDeviceAnimation {
 
 constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
@@ -136,10 +143,19 @@ constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
       .fill()
       .map(() => Array(this.nCols).fill(this.backgroundColor));
     let keyEvents = [];
+    const heldKeys = new Map(); // keycode -> time of its last keydown
 
     // keyboard listener
     this.keydownListener = (event) => {
       if (!(event.keycode in this.KEY_MAPPING)) return;
+
+      // macOS repeats keydown while a key is held, but one press is one ripple
+      if (!MODIFIER_KEYCODES.includes(event.keycode)) {
+        const lastKeydown = heldKeys.get(event.keycode);
+        heldKeys.set(event.keycode, Date.now());
+        if (lastKeydown !== undefined && Date.now() - lastKeydown < MISSED_RELEASE_MS) return;
+      }
+
       const rowIdx = this.KEY_MAPPING[event.keycode][0];
       const colIdx = this.KEY_MAPPING[event.keycode][1];
 
@@ -150,6 +166,10 @@ constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
       });
     };
     this.ioHook.on('keydown', this.keydownListener);
+    this.keyupListener = (event) => {
+      heldKeys.delete(event.keycode);
+    };
+    this.ioHook.on('keyup', this.keyupListener);
 
     this.rippleEffectInterval = setInterval(() => {
       keyEvents = keyEvents.filter((event) => event.startTime + eventDuration > Date.now() / 1000);
@@ -185,6 +205,10 @@ constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
     if (this.keydownListener) {
       this.ioHook.removeListener('keydown', this.keydownListener);
       this.keydownListener = null;
+    }
+    if (this.keyupListener) {
+      this.ioHook.removeListener('keyup', this.keyupListener);
+      this.keyupListener = null;
     }
     this.ioHook.stop();
   }

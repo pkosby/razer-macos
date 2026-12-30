@@ -12,6 +12,9 @@ export function getMenuFor(application) {
 
 function patch(deviceMenu, application) {
   deviceMenu.forEach(menuItem => {
+    if (menuItem.keepsAnimations) {
+      return;
+    }
     if (menuItem.hasOwnProperty('click')) {
       const originalClick = menuItem['click'];
       menuItem['click'] = (ev) => {
@@ -45,7 +48,18 @@ function getMainMenu(application) {
       }
     },
     {
+      label: 'Preferences...',
+      keepsAnimations: true,
+      click() {
+        application.showView({
+          mode: 'preferences',
+          preferences: application.razerApplication.preferences.values,
+        });
+      },
+    },
+    {
       label: 'State manager',
+      keepsAnimations: true,
       click() {
         application.showView({
           mode: 'state',

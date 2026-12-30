@@ -90,6 +90,32 @@ export class StateManager {
     }
   }
 
+  /** Send the current mode to the device again, without counting it as a choice. */
+  reapplyMode(device) {
+    const { lastModeChange } = device;
+    this.applyingEventState = true;
+    try {
+      this.resetStateFor(device, device.getState());
+    } finally {
+      this.applyingEventState = false;
+      device.lastModeChange = lastModeChange;
+    }
+  }
+
+  /** The start state, for a device which was not there yet when the application started. */
+  applyStartStateTo(device) {
+    const startState = (this.savedStates || []).find(state => state.name === this.stateOnStart);
+    const deviceState = startState && startState.states.find(state => state.deviceId === device.productId);
+    if (deviceState) {
+      this.applyingEventState = true;
+      try {
+        device.resetToState(deviceState.state);
+      } finally {
+        this.applyingEventState = false;
+      }
+    }
+  }
+
   async suspend() {
     return this.changeToState(this.stateOnSuspend);
   }

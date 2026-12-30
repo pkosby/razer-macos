@@ -15,8 +15,6 @@ constructor(device, featureConfiguration, speed) {
   }
 
   start() {
-    const refreshIntervalMs = 50; // setInterval expects milliseconds
-
     // initialization
     let matrix = Array(this.nRows)
       .fill()
@@ -25,7 +23,8 @@ constructor(device, featureConfiguration, speed) {
     const midRow = parseInt(this.nRows / 2);
     const midCol = parseInt(this.nCols / 2);
 
-    this.wheelEffectInterval = setInterval(() => {
+    const showFrame = () => {
+      this.wheelEffectInterval = setTimeout(showFrame, 1000 / this.device.settingsManager.preferences.get('effectFps'));
 
       // set color
       for (let i = 0; i < this.nRows; i++) {
@@ -42,11 +41,12 @@ constructor(device, featureConfiguration, speed) {
 
       // set wheel effect
       this.device.showMatrix(matrix);
-    }, refreshIntervalMs);
+    };
+    showFrame();
   }
 
   stop() {
-    clearInterval(this.wheelEffectInterval);
+    clearTimeout(this.wheelEffectInterval);
   }
 
   destroy() {

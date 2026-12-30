@@ -280,3 +280,48 @@ ol {
 .state-selector > div:last-child {
   flex:1;
 }
+.preference {
+  padding: 4px 10px;
+}
+.preference.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.preference-row {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+.preference-row > label {
+  color: #47e10c;
+  width: 150px;
+  font-size: 13px;
+}
+.preference.boolean .preference-row > label {
+  flex: 1;
+  width: auto;
+}
+.preference-row > input {
+  width: 18px;
+  height: 18px;
+  margin: 0 4px 0 0;
+}
+.preference-row > div:not(.preference-value) {
+  flex: 1;
+}
+.preference-row .control {
+  margin-bottom: 0;
+}
+.preference-value {
+  color: white;
+  width: 70px;
+  text-align: right;
+  font-size: 13px;
+}
+.preference > p {
+  margin: 0 0 6px 0;
+  font-size: 12px;
+}
+.preference-defaults {
+  margin-top: 15px;
+}

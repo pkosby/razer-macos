@@ -2,6 +2,8 @@
 #include <iostream>
 #include <iomanip>
 
+#include "systemevents.h"
+
 extern "C"
 {
 #include "razerdevice.h"
@@ -985,6 +987,8 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("accessorySetBrightness", Napi::Function::New(env, AccessorySetBrightness));
 
     // All devices
+    InitSystemEvents(env, exports);
+
     exports.Set("getAllDevices", Napi::Function::New(env, GetAllDevices));
     exports.Set("closeAllDevices", Napi::Function::New(env, CloseAllDevices));
 

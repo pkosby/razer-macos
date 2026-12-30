@@ -1,3 +1,4 @@
+import { RANDOM_COLOR } from '../animation/animationripple';
 import { FeatureIdentifier } from '../feature/featureidentifier';
 import { RazerDeviceType } from '../device/razerdevicetype';
 
@@ -225,6 +226,10 @@ function getFeatureRipple(application, device, feature) {
       singleItem('Red', [0xff, 0, 0]),
       singleItem('Green', [0, 0xff, 0]),
       singleItem('Blue', [0, 0, 0xff]),
+      singleItem('Random colors', RANDOM_COLOR),
+      singleItem('Random colors on custom color 2', RANDOM_COLOR,
+        Object.values(device.settings.customColor2.rgb).slice(0, 3),
+      ),
     ],
   };
 }

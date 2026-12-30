@@ -4,6 +4,7 @@ import { ipcRenderer } from 'electron';
 import { ViewDeviceSettings } from './views/viewdevicesettings';
 import { ViewColorSettings } from './views/viewcolorpicker';
 import { ViewStateSettings } from './views/viewstatesettings';
+import { ViewPreferences } from './views/viewpreferences';
 
 /**
  * Root React component
@@ -31,6 +32,8 @@ export class App extends React.Component {
       return <ViewColorSettings config={this.state.message}></ViewColorSettings>;
     } else if(this.state.mode == 'state') {
       return <ViewStateSettings config={this.state.message}></ViewStateSettings>;
+    } else if(this.state.mode == 'preferences') {
+      return <ViewPreferences config={this.state.message}></ViewPreferences>;
     }
     return <div></div>;
   }

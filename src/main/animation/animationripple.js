@@ -1,220 +1,105 @@
+import tinycolor from 'tinycolor2';
 import { RazerDeviceAnimation } from './animation';
+import { addKeyListener, removeKeyListener } from '../keylistener';
 
-// Caps Lock, Control, Shift, Option, Command: macOS never repeats these while held,
-// and does not always report their release
-const MODIFIER_KEYCODES = [58, 29, 3613, 42, 54, 56, 3640, 3675, 3676];
+export const RANDOM_COLOR = 'random';
 
-// longer than the slowest key repeat, in case the release of a key was missed
-const MISSED_RELEASE_MS = 2000;
+// macOS virtual key code -> [row, column]. Media keys start at 0x1000 (see systemevents.cc).
+const KEY_MAPPING = {
+  53: [0, 1], 122: [0, 3], 120: [0, 4], 99: [0, 5], 118: [0, 6], 96: [0, 7], 97: [0, 8],
+  98: [0, 9], 100: [0, 10], 101: [0, 11], 109: [0, 12], 103: [0, 13], 111: [0, 14], 105: [0, 15],
+  107: [0, 16], 113: [0, 17], 4112: [0, 19], 4103: [0, 21],
+  50: [1, 1], 18: [1, 2], 19: [1, 3], 20: [1, 4], 21: [1, 5], 23: [1, 6], 22: [1, 7],
+  26: [1, 8], 28: [1, 9], 25: [1, 10], 29: [1, 11], 27: [1, 12], 24: [1, 13], 51: [1, 14],
+  114: [1, 15], 115: [1, 16], 116: [1, 17], 71: [1, 18], 75: [1, 19], 67: [1, 20], 78: [1, 21],
+  48: [2, 1], 12: [2, 2], 13: [2, 3], 14: [2, 4], 15: [2, 5], 17: [2, 6], 16: [2, 7],
+  32: [2, 8], 34: [2, 9], 31: [2, 10], 35: [2, 11], 33: [2, 12], 30: [2, 13], 42: [2, 14],
+  117: [2, 15], 119: [2, 16], 121: [2, 17], 89: [2, 18], 91: [2, 19], 92: [2, 20], 69: [2, 21],
+  57: [3, 1], 0: [3, 2], 1: [3, 3], 2: [3, 4], 3: [3, 5], 5: [3, 6], 4: [3, 7],
+  38: [3, 8], 40: [3, 9], 37: [3, 10], 41: [3, 11], 39: [3, 12], 36: [3, 14], 86: [3, 18],
+  87: [3, 19], 88: [3, 20],
+  56: [4, 1], 10: [4, 2], 6: [4, 3], 7: [4, 4], 8: [4, 5], 9: [4, 6], 11: [4, 7],
+  45: [4, 8], 46: [4, 9], 43: [4, 10], 47: [4, 11], 44: [4, 12], 60: [4, 14], 126: [4, 16],
+  83: [4, 18], 84: [4, 19], 85: [4, 20], 76: [4, 21],
+  59: [5, 1], 55: [5, 2], 58: [5, 3], 49: [5, 7], 61: [5, 11], 63: [5, 13], 110: [5, 13],
+  62: [5, 14], 123: [5, 15], 125: [5, 16], 124: [5, 17], 82: [5, 19], 65: [5, 20],
+};
 
 export class RazerAnimationRipple extends RazerDeviceAnimation {
 
-constructor(device, featureConfiguration, color, backgroundColor = [0, 0, 0]) {
+  constructor(device, featureConfiguration, color, backgroundColor) {
     super();
-    this.KEY_MAPPING = {
-      1: [0, 1],
-      59: [0, 3],
-      60: [0, 4],
-      61: [0, 5],
-      62: [0, 6],
-      63: [0, 7],
-      64: [0, 8],
-      65: [0, 9],
-      66: [0, 10],
-      67: [0, 11],
-      68: [0, 12],
-      87: [0, 13],
-      88: [0, 14],
-      91: [0, 15],
-      92: [0, 16],
-      93: [0, 17],
-      57378: [0, 19],
-      57376: [0, 21],
-      41: [1, 1],
-      2: [1, 2],
-      3: [1, 3],
-      4: [1, 4],
-      5: [1, 5],
-      6: [1, 6],
-      7: [1, 7],
-      8: [1, 8],
-      9: [1, 9],
-      10: [1, 10],
-      11: [1, 11],
-      12: [1, 12],
-      13: [1, 13],
-      14: [1, 14],
-      3666: [1, 15],
-      3655: [1, 16],
-      3657: [1, 17],
-      69: [1, 18],
-      3637: [1, 19],
-      55: [1, 20],
-      74: [1, 21],
-      15: [2, 1],
-      16: [2, 2],
-      17: [2, 3],
-      18: [2, 4],
-      19: [2, 5],
-      20: [2, 6],
-      21: [2, 7],
-      22: [2, 8],
-      23: [2, 9],
-      24: [2, 10],
-      25: [2, 11],
-      26: [2, 12],
-      27: [2, 13],
-      43: [2, 14],
-      3667: [2, 15],
-      3663: [2, 16],
-      3665: [2, 17],
-      71: [2, 18],
-      72: [2, 19],
-      73: [2, 20],
-      78: [2, 21],
-      58: [3, 1],
-      30: [3, 2],
-      31: [3, 3],
-      32: [3, 4],
-      33: [3, 5],
-      34: [3, 6],
-      35: [3, 7],
-      36: [3, 8],
-      37: [3, 9],
-      38: [3, 10],
-      39: [3, 11],
-      40: [3, 12],
-      28: [3, 14],
-      75: [3, 18],
-      76: [3, 19],
-      77: [3, 20],
-      42: [4, 1],
-      44: [4, 3],
-      45: [4, 4],
-      46: [4, 5],
-      47: [4, 6],
-      48: [4, 7],
-      49: [4, 8],
-      50: [4, 9],
-      51: [4, 10],
-      52: [4, 11],
-      53: [4, 12],
-      54: [4, 14],
-      57416: [4, 16],
-      79: [4, 18],
-      80: [4, 19],
-      81: [4, 20],
-      3612: [4, 21],
-      29: [5, 1],
-      3675: [5, 2],
-      56: [5, 3],
-      57: [5, 7],
-      3640: [5, 11],
-      0: [5, 13],
-      3613: [5, 14],
-      57419: [5, 15],
-      57424: [5, 16],
-      57421: [5, 17],
-      82: [5, 19],
-      83: [5, 20],
-    };
-    this.rippleEffectInterval = null;
-
-    this.color = color;
-    this.backgroundColor = backgroundColor != null ? backgroundColor : [0, 0, 0];
-
     this.device = device;
-    this.ioHook = require('iohook');
-
+    this.preferences = device.settingsManager.preferences;
     this.nRows = featureConfiguration.rows;
     this.nCols = featureConfiguration.cols;
+    this.color = color;
+    this.backgroundColor = backgroundColor != null ? backgroundColor : [0, 0, 0];
+    this.ripples = [];
+    this.timer = null;
+    this.keyListener = (keycode, isRepeat) => this.onKey(keycode, isRepeat);
   }
 
+  /** Returns whether key presses can be seen. */
   start() {
-    this.ioHook.start();
-
-    const refreshIntervalMs = 50; // setInterval expects milliseconds
-    const eventDuration = 1; // in seconds
-    const speed = 20; // number of keys per second
-    const width = 2; // number of keys
-
-    // initialization
-    let matrix = Array(this.nRows)
-      .fill()
-      .map(() => Array(this.nCols).fill(this.backgroundColor));
-    let keyEvents = [];
-    const heldKeys = new Map(); // keycode -> time of its last keydown
-
-    // keyboard listener
-    this.keydownListener = (event) => {
-      if (!(event.keycode in this.KEY_MAPPING)) return;
-
-      // macOS repeats keydown while a key is held, but one press is one ripple
-      if (!MODIFIER_KEYCODES.includes(event.keycode)) {
-        const lastKeydown = heldKeys.get(event.keycode);
-        heldKeys.set(event.keycode, Date.now());
-        if (lastKeydown !== undefined && Date.now() - lastKeydown < MISSED_RELEASE_MS) return;
-      }
-
-      const rowIdx = this.KEY_MAPPING[event.keycode][0];
-      const colIdx = this.KEY_MAPPING[event.keycode][1];
-
-      keyEvents.push({
-        rowIdx,
-        colIdx,
-        startTime: Date.now() / 1000,
-      });
+    if (!addKeyListener(this.device.addon, this.keyListener)) {
+      return false;
+    }
+    const showFrame = () => {
+      this.timer = setTimeout(showFrame, 1000 / this.preferences.get('effectFps'));
+      this.device.showMatrix(this.getFrame(Date.now()));
     };
-    this.ioHook.on('keydown', this.keydownListener);
-    this.keyupListener = (event) => {
-      heldKeys.delete(event.keycode);
-    };
-    this.ioHook.on('keyup', this.keyupListener);
+    showFrame();
+    return true;
+  }
 
-    this.rippleEffectInterval = setInterval(() => {
-      keyEvents = keyEvents.filter((event) => event.startTime + eventDuration > Date.now() / 1000);
+  onKey(keycode, isRepeat) {
+    if (!(keycode in KEY_MAPPING) || (isRepeat && !this.preferences.get('rippleRepeat'))) {
+      return;
+    }
+    const [row, col] = KEY_MAPPING[keycode];
+    const color = this.color === RANDOM_COLOR
+      ? Object.values(tinycolor({ h: Math.random() * 360, s: 1, v: 1 }).toRgb()).slice(0, 3)
+      : this.color;
+    this.ripples.push({ row, col, color, startTime: Date.now() });
+  }
 
-      // clear keyboard
-      matrix = Array(this.nRows)
-        .fill()
-        .map(() => Array(this.nCols).fill(this.backgroundColor));
+  getFrame(now) {
+    const speed = this.preferences.get('rippleSpeed');
+    const width = this.preferences.get('rippleWidth');
+    const duration = this.preferences.get('rippleDuration');
+    const fade = this.preferences.get('rippleFade') / 100;
 
-      // set color
-      for (let i = 0; i < this.nRows; i++) {
-        for (let j = 0; j < this.nCols; j++) {
-          for (let event of keyEvents) {
-            const radius = (Date.now() / 1000 - event.startTime) * speed;
-            const distance = Math.sqrt(
-              Math.pow(event.rowIdx - i, 2) + Math.pow(event.colIdx - j, 2),
-            );
-            if (radius - width <= distance && distance <= radius) {
-              matrix[i][j] = this.color;
-              break;
-            }
-          }
+    this.ripples = this.ripples.filter(ripple => now - ripple.startTime < duration * 1000);
+    const waves = this.ripples.map(ripple => {
+      const age = (now - ripple.startTime) / 1000;
+      return { ...ripple, radius: age * speed, life: 1 - age / duration };
+    });
+
+    return Array.from({ length: this.nRows }, (_, row) => Array.from({ length: this.nCols }, (__, col) => {
+      let strength = 0;
+      let color = this.backgroundColor;
+      waves.forEach(wave => {
+        const behindFront = wave.radius - Math.hypot(wave.row - row, wave.col - col);
+        if (behindFront < 0 || behindFront > width) {
+          return;
         }
-      }
-
-      // set ripple effect
-      this.device.showMatrix(matrix);
-    }, refreshIntervalMs);
+        const waveStrength = 1 - fade * (1 - wave.life * (1 - behindFront / width));
+        if (waveStrength > strength) {
+          strength = waveStrength;
+          color = wave.color;
+        }
+      });
+      return this.backgroundColor.map((background, i) => Math.round(background + (color[i] - background) * strength));
+    }));
   }
 
   stop() {
-    clearInterval(this.rippleEffectInterval);
-    if (this.keydownListener) {
-      this.ioHook.removeListener('keydown', this.keydownListener);
-      this.keydownListener = null;
-    }
-    if (this.keyupListener) {
-      this.ioHook.removeListener('keyup', this.keyupListener);
-      this.keyupListener = null;
-    }
-    this.ioHook.stop();
+    clearTimeout(this.timer);
+    removeKeyListener(this.device.addon, this.keyListener);
   }
 
   destroy() {
     this.stop();
-    this.ioHook.unload();
   }
 }

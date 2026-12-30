@@ -14,7 +14,8 @@
       'defines': [ 'NAPI_DISABLE_CPP_EXCEPTIONS' ],
             'LDFLAGS': [
           '-framework IOKit',
-          '-framework CoreFoundation'
+          '-framework CoreFoundation',
+          '-framework ApplicationServices'
       ],
       'xcode_settings': {
           'VALID_ARCHS': 'arm64 x86_64',
@@ -31,7 +32,8 @@
               '-arch x86_64',
               '-arch arm64',
               '-framework IOKit',
-              '-framework CoreFoundation'
+              '-framework CoreFoundation',
+              '-framework ApplicationServices'
           ],
       }
     }

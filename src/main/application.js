@@ -2,6 +2,7 @@ import { RazerApplication } from './razerapplication';
 import { app, dialog, BrowserWindow, ipcMain, Menu, nativeTheme, Tray, powerMonitor } from 'electron';
 import path from 'path';
 import { getMenuFor } from './menu/menubuilder';
+import { Reconnector } from './reconnector';
 
 const version = require('../../package.json').version;
 
@@ -25,15 +26,19 @@ export class Application {
 
     // Init the main application
     this.razerApplication = new RazerApplication();
+    this.reconnector = new Reconnector(this.razerApplication, () => this.refreshTray());
   }
 
   initListeners() {
     this.app.on('ready', () => {
       this.createTray();
       this.createWindow();
+      this.reconnector.start();
+      this.razerApplication.idleManager.start();
     });
 
     this.app.on('quit', () => {
+      this.reconnector.stop();
       this.razerApplication.destroy();
     });
 
@@ -50,10 +55,12 @@ export class Application {
       });
     });
     powerMonitor.on('resume', () => {
-      // USB handles may be stale after sleep, so always reopen the devices
-      this.razerApplication.refreshAfterWake().then(() => {
-        return this.razerApplication.stateManager.resume();
-      }).then(() => this.refreshTray()).catch(console.error);
+      const { preferences, stateManager } = this.razerApplication;
+      if (!preferences.get('reconnect') && stateManager.stateOnResume == null) {
+        return;
+      }
+      // USB handles may be stale after sleep, so reopen the devices
+      this.reconnector.reconnect().then(() => stateManager.resume()).catch(console.error);
     });
     powerMonitor.on('on-ac', () => {
       if(this.razerApplication.stateManager.stateOnAc == null) {
@@ -173,6 +180,11 @@ export class Application {
         return;
       }
       currentDevice.setPollRate(pollRate);
+    });
+
+    // preferences
+    ipcMain.on('update-preferences', (_, values) => {
+      this.razerApplication.preferences.update(values).catch(console.error);
     });
 
     //state manager

@@ -16,7 +16,6 @@
   "dependencies": {
     "dot-prop": "^5.3.0",
     "electron-json-storage": "^4.2.0",
-    "iohook": "file:./iohook",
     "node-addon-api": "^1.0.0",
     "node-forge": "^0.10.0",
     "react": "^16.13.1",
@@ -79,16 +78,5 @@
         }
       ]
     }
-  },
-  "iohook": {
-    "targets": [
-      "electron-85"
-    ],
-    "platforms": [
-      "darwin"
-    ],
-    "arches": [
-      "x64", "arm64"
-    ]
   }
 }

@@ -1,6 +1,12 @@
+import { Preferences } from './preferences';
+
 const storage = require('electron-json-storage');
 
 export class SettingsManager {
+  constructor() {
+    this.preferences = new Preferences(this);
+  }
+
   async getSettingsFor(device) {
     try {
       if (await this.hasKey(device.getSettingsKey())) {

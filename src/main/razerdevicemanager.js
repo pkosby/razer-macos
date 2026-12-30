@@ -10,6 +10,8 @@ import { RazerDevice } from './device/razerdevice';
 import { FeatureHelper } from './feature/featurehelper';
 import { RazerDeviceType } from './device/razerdevicetype';
 
+const REFRESH_PAUSE_MS = 2000;
+
 /**
  * Responsible to fetch all attached Razer devices and map them to RazerDevice instances with features
  * @constructor
@@ -24,7 +26,7 @@ export class RazerDeviceManager {
   }
 
   async refreshRazerDevices() {
-    if(new Date().getTime() < this.lastRefresh + 2000) {
+    if(new Date().getTime() < this.lastRefresh + REFRESH_PAUSE_MS) {
       /// Refresh is called too fast. Wait a bit...
       return;
     }
@@ -55,6 +57,18 @@ export class RazerDeviceManager {
     }).then((devices) => {
       this.activeRazerDevices = this.sortDevices(devices);
     });
+  }
+
+  isSupported(productId) {
+    return this.razerConfigDevices.some(device => device.productId === productId);
+  }
+
+  /** Refreshes right after another one are ignored, so wait until the next one counts. */
+  async waitUntilRefreshable() {
+    const remaining = (this.lastRefresh || 0) + REFRESH_PAUSE_MS - new Date().getTime();
+    if (remaining > 0) {
+      await new Promise(resolve => setTimeout(resolve, remaining + 1));
+    }
   }
 
   sortDevices(devices) {

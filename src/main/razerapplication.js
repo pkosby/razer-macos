@@ -3,6 +3,7 @@ import { SettingsManager } from './settingsmanager';
 import { RazerAnimationCycleSpectrum } from './animation/animationcyclespectrum';
 import { RazerAnimationCycleCustom } from './animation/animationcyclecustom';
 import { StateManager } from './statemanager';
+import { IdleManager } from './idlemanager';
 
 /**
  * Main application
@@ -15,12 +16,15 @@ import { StateManager } from './statemanager';
 export class RazerApplication {
   constructor() {
     this.settingsManager = new SettingsManager();
+    this.preferences = this.settingsManager.preferences;
     this.stateManager = new StateManager(this.settingsManager);
     this.deviceManager = new RazerDeviceManager(this.settingsManager, this.stateManager);
     this.spectrumAnimation = null;
     this.cycleAnimation = null;
     this.pendingRefresh = null;
     this.lastDeviceStates = null;
+    this.seenProducts = new Set();
+    this.idleManager = new IdleManager(this);
   }
 
   /**
@@ -36,6 +40,7 @@ export class RazerApplication {
   }
 
   async refreshDevices(withOnStartState) {
+    await this.preferences.load();
     if (this.lastDeviceStates === null) {
       const lastModes = await this.stateManager.loadLastModes();
       this.lastDeviceStates = new Map(Object.entries(lastModes).map(([productId, state]) => [Number(productId), state]));
@@ -57,20 +62,6 @@ export class RazerApplication {
     });
   }
 
-  /**
-   * After wake up USB devices can take a while to come back, so try a few times.
-   */
-  async refreshAfterWake(attempts = 3) {
-    const expectedDevices = (this.deviceManager.activeRazerDevices || []).length;
-    for (let attempt = 0; attempt < attempts; attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      await this.refresh(false);
-      if (this.deviceManager.activeRazerDevices.length >= expectedDevices) {
-        return;
-      }
-    }
-  }
-
   rememberDeviceStates() {
     (this.deviceManager.activeRazerDevices || []).forEach(device => {
       if (device.activeMode !== null) {
@@ -85,6 +76,10 @@ export class RazerApplication {
    */
   restoreDeviceStates() {
     this.deviceManager.activeRazerDevices.forEach(device => {
+      if (device.activeMode === null && !this.seenProducts.has(device.productId)) {
+        this.stateManager.applyStartStateTo(device);
+      }
+      this.seenProducts.add(device.productId);
       const lastState = this.lastDeviceStates.get(device.productId);
       if (device.activeMode === null && lastState) {
         this.stateManager.resetStateFor(device, lastState);
@@ -93,6 +88,7 @@ export class RazerApplication {
   }
 
   destroy() {
+    this.idleManager.stop();
     this.deviceManager.destroy();
   }
 

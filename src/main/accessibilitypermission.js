@@ -13,6 +13,11 @@ export function ensureAccessibilityPermission(effectName) {
   if (systemPreferences.isTrustedAccessibilityClient(false)) {
     return true;
   }
+  explainAccessibilityPermission(effectName);
+  return false;
+}
+
+export function explainAccessibilityPermission(effectName) {
   if (!warningOpen) {
     warningOpen = true;
     dialog.showMessageBox({
@@ -31,5 +36,4 @@ export function ensureAccessibilityPermission(effectName) {
       warningOpen = false;
     });
   }
-  return false;
 }

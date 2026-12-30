@@ -45,6 +45,11 @@ export class RazerDevice {
   stopAnimations() {
   }
 
+  //override in device types which can be dark without losing their effect
+  canTurnLightsOff() {
+    return false;
+  }
+
   destroy() {
     this.addon = null;
   }
